@@ -1,30 +1,30 @@
 #!/usr/bin/env python3
 """
-Сборка исправленного ресурс-пака DonateShop • Dark Fantasy.
+Сборка ресурс-пака DonateShop • Dark Fantasy (Minecraft Java 1.21.11).
 
-Два независимых варианта:
+Один ZIP, который содержит ВСЁ:
 
-  A) container-gui (по умолчанию)
-     Перекрашивает ВАНИЛЬНУЮ текстуру контейнера
-     assets/minecraft/textures/gui/container/generic_54.png (256x256).
-     Грузится без OptiFine, без ItemsAdder, без шрифта и работает с ЛЮБОЙ
-     версией плагина: окно 27 слотов (Bukkit/GUI-плагины) использует именно
-     эту текстуру. Слоты перерисовываются ровно там, где их рисует клиент
-     (интерьер 18x18, шаг 18, x = 8 + 18*i, y = 18 / 36 / 54,
-     инвентарь 84 / 102 / 120, хотбар 142).
+  1. assets/minecraft/textures/gui/container/generic_54.png (256x256)
+     Перекрашенная ванильная текстура контейнера. Окно на 27 слотов
+     (Bukkit.createInventory) клиент рисует именно из неё: верх 0..70 плюс
+     блок инвентаря с 126. Слоты в текстуре стоят по ванильным координатам
+     (17/35/53, 71/89/107, инвентарь 139/157/175, хотбар 197; по X с 7),
+     поэтому предметы попадают ровно в ячейки. Работает с любым jar.
 
-  B) font (--with-font)
-     Мини-иконки в заголовке окна через свой шрифт donateshop:gui.
-     Работает только если плагин ставит шрифт явно (Key.key(...)),
-     как в текущем jar. Глиф <= 256x256 (это был баг старого пака: 271x117).
+  2. assets/donateshop/font/gui.json + assets/donateshop/textures/font/*.png
+     Текстовые плашки в заголовке окна: глиф 176x24 (<= 256 px — лимит атласа
+     шрифта), height 24 / ascent 20, символы U+E000..U+E004.
+     Заголовок плагина ставит шрифт явно (Component.text(glyph).font(...)),
+     поэтому глиф ищется в donateshop:gui, а не в ванильном default.
+     space-провайдер U+E010 (-8 px) компенсирует titleLabelX = 8.
 
-Запуск:
-    python3 tools/build_pack.py
-    python3 tools/build_pack.py --with-font
+Почему раньше «плашек не было»: основной ZIP собирался без --with-font, то есть
+шрифта в нём не было вообще. Теперь шрифт всегда внутри.
+
+Запуск:  python3 tools/build_pack.py
 """
 from __future__ import annotations
 
-import argparse
 import io
 import json
 import os
@@ -104,9 +104,9 @@ def build_container_sheet() -> Image.Image:
     for y in range(PANEL_H):
         img.paste(Image.new("RGB", (PANEL_W, 1), lerp(BG_TOP, BG_BOTTOM, y / (PANEL_H - 1))), (0, y))
 
-    # подсветка шапки — под заголовком клиента
-    for y in range(4, 16):
-        d.line([(4, y), (PANEL_W - 5, y)], fill=lerp(BG_TOP, ACCENT, 0.26 * (1 - (y - 4) / 11)))
+    # лёгкая подсветка шапки (плашка заголовка рисуется поверх неё)
+    for y in range(4, 15):
+        d.line([(4, y), (PANEL_W - 5, y)], fill=lerp(BG_TOP, ACCENT, 0.12 * (1 - (y - 4) / 10)))
 
     # рамка
     d.rectangle([0, 0, PANEL_W - 1, PANEL_H - 1], outline=BORDER_OUT)
@@ -191,20 +191,46 @@ def draw_text(draw: ImageDraw.ImageDraw, x: int, y: int, text: str, color) -> No
         x += 6
 
 
+BANNER_H = 17          # видимая высота плашки на экране
+GLYPH_H = 24           # высота глифа: height в gui.json
+ASCENT = 20            # ascent = height - 4  ->  y0 = titleLabelY + 7 - ascent
+TOP_PAD = GLYPH_H - BANNER_H  # 7 строк сверху обрезаются окном, рисуем ровно их
+
+
 def build_menu_art(title: str, accent) -> Image.Image:
-    """Иконка-заголовок: плашка 176x24 (<=256 px) без запечённого текста клиента."""
-    img = Image.new("RGBA", (176, 24), (0, 0, 0, 0))
+    """Плашка-заголовок: глиф 176x24, видимая часть — нижние 17 px.
+
+    Клиент рисует название контейнера от левого края (titleLabelX = 8) на
+    titleLabelY = 6, базовая линия = 6 + 7. При height = 24 / ascent = 20
+    верх глифа уходит на -7, поэтому первые 7 строк прозрачные, а сама плашка
+    занимает экранные y = 0..16 и x = 8..171 (ширина 164).
+    """
+    img = Image.new("RGBA", (176, GLYPH_H), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    for y in range(3, 21):
-        d.line([(8, y), (167, y)], fill=lerp(lerp((58, 30, 92), accent, 0.25),
-                                             (26, 13, 44), (y - 3) / 17) + (255,))
-    d.rectangle([8, 3, 167, 20], outline=lerp(accent, (255, 255, 255), 0.35))
-    d.rectangle([7, 2, 168, 21], outline=(10, 5, 18))
-    d.line([(9, 4), (166, 4)], fill=(205, 190, 255, 150))
-    for gx in (3, 169):
-        d.rectangle([gx, 9, gx + 3, 13], fill=lerp(accent, (255, 255, 255), 0.5))
-    tx = 8 + (160 - (len(title) * 6 - 1)) // 2
-    draw_text(d, tx, 8, title, (237, 228, 255))
+    y0 = TOP_PAD                     # первая видимая строка
+    x0, x1 = 0, 163                  # ширина плашки 164
+    # заливка с градиентом акцента
+    for y in range(y0 + 1, y0 + BANNER_H - 1):
+        t = (y - y0) / (BANNER_H - 1)
+        d.line([(x0 + 1, y), (x1 - 1, y)],
+               fill=lerp(lerp((62, 34, 98), accent, 0.28),
+                         lerp((24, 12, 42), accent, 0.10), t) + (255,))
+    # рамка: тёмная внешняя + акцентная внутренняя
+    d.rectangle([x0, y0, x1, y0 + BANNER_H - 1], outline=(10, 5, 18))
+    d.rectangle([x0 + 1, y0 + 1, x1 - 1, y0 + BANNER_H - 2],
+                outline=lerp(accent, (255, 255, 255), 0.32))
+    d.line([(x0 + 2, y0 + 2), (x1 - 2, y0 + 2)], fill=(214, 200, 255, 140))
+    # самоцветы по краям
+    for gx in (x0 + 3, x1 - 5):
+        d.rectangle([gx, y0 + 6, gx + 2, y0 + 10], fill=lerp(accent, (255, 255, 255), 0.55))
+        d.point((gx + 1, y0 + 5), fill=(255, 255, 255))
+        d.point((gx + 1, y0 + 11), fill=lerp(accent, (0, 0, 0), 0.5))
+    # текст по центру плашки
+    tw = len(title) * 6 - 1
+    tx = x0 + (x1 - x0 + 1 - tw) // 2
+    ty = y0 + (BANNER_H - 7) // 2
+    draw_text(d, tx + 1, ty + 1, title, (24, 10, 42))          # тень
+    draw_text(d, tx, ty, title, (240, 232, 255))               # сам текст
     return img
 
 
@@ -238,11 +264,7 @@ def build_icon() -> Image.Image:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--with-font", action="store_true",
-                    help="дополнительно положить мини-иконки в заголовок (нужен jar, "
-                         "который ставит шрифт явно)")
-    args = ap.parse_args()
+    # флагов больше нет: и окно, и шрифт входят в пак всегда
 
     files: dict[str, bytes] = {}
 
@@ -260,33 +282,31 @@ def main() -> None:
     slot_tile().resize((18, 18), Image.NEAREST).save(buf_slot, "PNG")
     files["assets/minecraft/textures/gui/sprites/container/slot.png"] = buf_slot.getvalue()
 
-    # ---- B: иконки-заголовки через свой шрифт ----
-    if args.with_font:
-        providers = [{"type": "space", "advances": {"\ue010": -8}}]
-        preview = Image.new("RGBA", (176 * 5 + 32, 40), (40, 40, 44, 255))
-        for idx, (name, (title, accent)) in enumerate(MENUS.items()):
-            art = build_menu_art(title, accent)
-            b = io.BytesIO()
-            art.save(b, "PNG")
-            files[f"assets/donateshop/textures/font/{name}.png"] = b.getvalue()
-            providers.append({
-                "type": "bitmap",
-                "file": f"donateshop:textures/font/{name}.png",
-                "height": 24,
-                "ascent": 20,
-                "chars": [chr(0xE000 + idx)],
-            })
-            preview.alpha_composite(art, (8 + idx * (176 + 6), 8))
-        files["assets/donateshop/font/gui.json"] = json.dumps(
-            {"providers": providers}, ensure_ascii=False, indent=2).encode()
-        preview.save(os.path.join(SRC_DIR, "preview-font.png"))
+    # ---- B: текстовые плашки в заголовке через свой шрифт ----
+    providers = []
+    preview = Image.new("RGBA", (176 * 5 + 32, 40), (40, 40, 44, 255))
+    for idx, (name, (title, accent)) in enumerate(MENUS.items()):
+        art = build_menu_art(title, accent)
+        b = io.BytesIO()
+        art.save(b, "PNG")
+        files[f"assets/donateshop/textures/font/{name}.png"] = b.getvalue()
+        providers.append({
+            "type": "bitmap",
+            "file": f"donateshop:textures/font/{name}.png",
+            "height": GLYPH_H,
+            "ascent": ASCENT,
+            "chars": [chr(0xE000 + idx)],
+        })
+        preview.alpha_composite(art, (8 + idx * (176 + 6), 8))
+    files["assets/donateshop/font/gui.json"] = json.dumps(
+        {"providers": providers}, ensure_ascii=False, indent=2).encode()
+    preview.save(os.path.join(SRC_DIR, "preview-font.png"))
 
     files["pack.png"] = _icon_bytes()
 
     meta = {
         "pack": {
-            "description": "DonateShop • Dark Fantasy GUI • фикс: ванильная текстура контейнера"
-                           + (" + иконки-заголовки" if args.with_font else ""),
+            "description": "DonateShop • Dark Fantasy GUI • окно + плашки в заголовке",
             "min_format": [65, 0],
             "max_format": [99, 0],
         }
@@ -300,7 +320,7 @@ def main() -> None:
         with open(full, "wb") as fh:
             fh.write(data)
 
-    target = ZIP_PATH if not args.with_font else ZIP_PATH.replace(".zip", "-FONT.zip")
+    target = ZIP_PATH
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as zf:
         for rel, data in sorted(files.items()):
             zf.writestr(rel, data)

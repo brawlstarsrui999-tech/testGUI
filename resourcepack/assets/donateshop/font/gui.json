@@ -1,12 +1,6 @@
 {
   "providers": [
     {
-      "type": "space",
-      "advances": {
-        "": -8
-      }
-    },
-    {
       "type": "bitmap",
       "file": "donateshop:textures/font/main.png",
       "height": 24,
