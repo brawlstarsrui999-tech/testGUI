@@ -18,8 +18,16 @@
      поэтому глиф ищется в donateshop:gui, а не в ванильном default.
      space-провайдер U+E010 (-8 px) компенсирует titleLabelX = 8.
 
-Почему раньше «плашек не было»: основной ZIP собирался без --with-font, то есть
-шрифта в нём не было вообще. Теперь шрифт всегда внутри.
+  3. assets/minecraft/font/default.json
+     Те же провайдеры продублированы в ВАНИЛЬНЫЙ шрифт. Клиент мержит
+     default.json из всех паков с ванильным, поэтому обычный текст не ломается,
+     зато символ U+E000 рисуется плашкой даже если заголовок пришёл БЕЗ поля
+     font (legacy-строка, старый jar, другой плагин) или если клиент не смог
+     загрузить donateshop:gui.
+
+Почему раньше «плашек не было»: сначала ZIP собирался вообще без шрифта, потом
+шрифт лежал только в donateshop:gui — и если клиент его не находил, символ
+рисовался пустотой (ни плашки, ни буквы-заглушки).
 
 Запуск:  python3 tools/build_pack.py
 """
@@ -300,13 +308,23 @@ def main() -> None:
         preview.alpha_composite(art, (8 + idx * (176 + 6), 8))
     files["assets/donateshop/font/gui.json"] = json.dumps(
         {"providers": providers}, ensure_ascii=False, indent=2).encode()
+
+    # тот же набор — в ванильный default.json (мержится с ванильным шрифтом),
+    # чтобы плашка рисовалась и без явного font=donateshop:gui в заголовке
+    files["assets/minecraft/font/default.json"] = json.dumps(
+        {"providers": providers}, ensure_ascii=False, indent=2).encode()
+
+    # файл для проверки шрифта: скопировать символ из него и вставить в чат игры.
+    # Если в чате видна плашка — шрифт пака работает; в заголовке будет тоже.
+    glyphs_txt = "".join(chr(0xE000 + i) for i in range(len(MENUS))) + "\n"
+    files["glyph-copy.txt"] = glyphs_txt.encode()
     preview.save(os.path.join(SRC_DIR, "preview-font.png"))
 
     files["pack.png"] = _icon_bytes()
 
     meta = {
         "pack": {
-            "description": "DonateShop • Dark Fantasy GUI • окно + плашки в заголовке",
+            "description": "DonateShop • Dark Fantasy GUI • окно + плашки в заголовке (gui + default font)",
             "min_format": [65, 0],
             "max_format": [99, 0],
         }

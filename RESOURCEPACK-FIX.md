@@ -111,8 +111,15 @@ assets/minecraft/textures/gui/sprites/container/slot.png
 
 ### Текстовые плашки в заголовке (шрифт `donateshop:gui`)
 
-В том же ZIP: `assets/donateshop/font/gui.json` + пять PNG **176×24**
-(`height` 24, `ascent` 20, символы `\uE000…\uE004`).
+В том же ZIP: `assets/donateshop/font/gui.json` **и** `assets/minecraft/font/
+default.json` (одинаковое содержимое) + пять PNG **176×24** (`height` 24,
+`ascent` 20, символы `\uE000…\uE004`).
+
+Дублирование в `default.json` — страховка: клиент мержит `default.json` из всех
+паков с ванильным, поэтому глиф рисуется и когда заголовок пришёл **без** поля
+`font` (legacy-строка, старый jar, другой плагин), и когда `donateshop:gui` не
+резолвится. Обычный текст при этом не ломается — ванильные провайдеры остаются,
+наши символы из Private Use Area ни с чем не пересекаются.
 
 * PNG 176×24 гарантированно ≤ 256 px — старый пак падал именно на 271×117;
 * `ascent = height - 4`: заголовок контейнера клиент рисует вниз от базовой

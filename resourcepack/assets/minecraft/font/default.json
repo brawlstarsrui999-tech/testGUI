@@ -1,0 +1,49 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "donateshop:textures/font/main.png",
+      "height": 24,
+      "ascent": 20,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "donateshop:textures/font/ranks.png",
+      "height": 24,
+      "ascent": 20,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "donateshop:textures/font/durations.png",
+      "height": 24,
+      "ascent": 20,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "donateshop:textures/font/items.png",
+      "height": 24,
+      "ascent": 20,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "donateshop:textures/font/confirm.png",
+      "height": 24,
+      "ascent": 20,
+      "chars": [
+        ""
+      ]
+    }
+  ]
+}
