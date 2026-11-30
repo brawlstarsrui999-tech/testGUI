@@ -52,7 +52,14 @@ SAFE-вариант не зависит ни от шрифта, ни от jar: �
   (`guiTitle(glyph, fallback)` + `gui-banners.enabled` в `config.yml`,
   в ресурс-пак внутри jar положены наши плашки);
 * `.github/workflows/build-plugin.yml` — сборка jar в GitHub Actions при пуше:
-  вкладка **Actions → Build DonateShop → артефакт `DonateShop-jar`**.
+  вкладка **Actions → Build DonateShop → Run #1 → блок Artifacts →
+  `DonateShop-jar`** (сборка уже прошла успешно, jar 141 КБ, лежит внутри
+  скачанного архива как `DonateShop-1.0.0.jar`).
+
+Порядок: скачать jar из Actions → заменить старый `DonateShop-*.jar` в
+`plugins/` → перезапустить сервер → поставить `...-TITLE.zip` игроку.
+Своя плашка появится у каждого меню; если пак не установлен, поставьте
+`gui-banners.enabled: false` и вернутся обычные текстовые заголовки.
 
 После установки этого jar и TITLE-пака каждое меню получает свою плашку
 (`DONATE SHOP`, `RANKS`, `DURATION`, `ITEMS`, `CONFIRM`), а обычные сундуки и
