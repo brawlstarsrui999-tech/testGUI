@@ -284,7 +284,8 @@ def build_icon() -> Image.Image:
 
 
 def main() -> None:
-    # флагов больше нет: и окно, и шрифт входят в пак всегда
+    import sys
+    no_font = "--no-font" in sys.argv   # безопасный вариант: только окно, без шрифта
 
     files: dict[str, bytes] = {}
 
@@ -345,7 +346,12 @@ def main() -> None:
         with open(full, "wb") as fh:
             fh.write(data)
 
-    target = ZIP_PATH
+    if no_font:
+        # без шрифта: в паке только текстуры окна (эта связка уже загружалась)
+        files = {k: v for k, v in files.items() if not k.endswith(("gui.json",)) and
+                 "textures/font/" not in k and k != "glyph-copy.txt"}
+
+    target = ZIP_PATH if not no_font else ZIP_PATH.replace(".zip", "-SAFE.zip")
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as zf:
         for rel, data in sorted(files.items()):
             zf.writestr(rel, data)
