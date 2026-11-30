@@ -19,11 +19,11 @@
      space-провайдер U+E010 (-8 px) компенсирует titleLabelX = 8.
 
   3. assets/minecraft/font/default.json
-     Те же провайдеры продублированы в ВАНИЛЬНЫЙ шрифт. Клиент мержит
-     default.json из всех паков с ванильным, поэтому обычный текст не ломается,
-     зато символ U+E000 рисуется плашкой даже если заголовок пришёл БЕЗ поля
-     font (legacy-строка, старый jar, другой плагин) или если клиент не смог
-     загрузить donateshop:gui.
+     Те же провайдеры добавлены в ВАНИЛЬНЫЙ шрифт — ПОСЛЕ ванильных
+     reference-провайдеров (include/space, include/default, include/unifont).
+     Порядок важен: если заменить файл «с нуля», без include/*, клиент падает с
+     «Не удалось загрузить ресурсы». С references обычный текст не ломается,
+     а символ U+E000 рисуется плашкой и без поля font в заголовке.
 
 Почему раньше «плашек не было»: сначала ZIP собирался вообще без шрифта, потом
 шрифт лежал только в donateshop:gui — и если клиент его не находил, символ
@@ -309,10 +309,17 @@ def main() -> None:
     files["assets/donateshop/font/gui.json"] = json.dumps(
         {"providers": providers}, ensure_ascii=False, indent=2).encode()
 
-    # тот же набор — в ванильный default.json (мержится с ванильным шрифтом),
-    # чтобы плашка рисовалась и без явного font=donateshop:gui в заголовке
+    # Те же глифы — в ванильный default.json, НО с сохранением ванильных
+    # провайдеров. Ванильный файл в 1.21.11 состоит из reference-провайдеров;
+    # если его заменить «с нуля», загрузка шрифта ломается и клиент пишет
+    # «Не удалось загрузить ресурсы». Поэтому сначала ванильные ссылки.
+    vanilla_refs = [
+        {"type": "reference", "id": "minecraft:include/space"},
+        {"type": "reference", "id": "minecraft:include/default", "filter": {"uniform": False}},
+        {"type": "reference", "id": "minecraft:include/unifont"},
+    ]
     files["assets/minecraft/font/default.json"] = json.dumps(
-        {"providers": providers}, ensure_ascii=False, indent=2).encode()
+        {"providers": vanilla_refs + providers}, ensure_ascii=False, indent=2).encode()
 
     # файл для проверки шрифта: скопировать символ из него и вставить в чат игры.
     # Если в чате видна плашка — шрифт пака работает; в заголовке будет тоже.

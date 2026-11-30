@@ -17,8 +17,8 @@ pack.png
 assets/minecraft/textures/gui/container/generic_54.png   (256x256) — фиолетовое окно
 assets/minecraft/textures/gui/sprites/container/slot.png (18x18)   — слоты
 assets/donateshop/font/gui.json                                   — шрифт заголовка
-assets/minecraft/font/default.json                                — те же глифы в ванильном шрифте
-                                                                    (плашка видна даже без font=...)
+assets/minecraft/font/default.json                                — те же глифы после ванильных
+                                                                    include/* (мерж, не замена)
 glyph-copy.txt                                                    — символы для проверки в чате
 assets/donateshop/textures/font/{main,ranks,durations,items,confirm}.png (176x24)
                                                           — плашки с текстом
@@ -26,6 +26,9 @@ assets/donateshop/textures/font/{main,ranks,durations,items,confirm}.png (176x24
 
 Все PNG ≤ 256×256 (лимит атласа шрифта: раньше из-за него пропадал глиф
 271×117), `pack.mcmeta` в корне архива, формат 65–99 (1.21.9 … 26.x).
+Пак проверяется `python3 tools/validate_pack.py` — он ловит и «не удалось
+загрузить ресурсы» (замена ванильного шрифта, ascent > height и т.п.), и
+слишком большие глифы.
 
 Скачать: откройте файл на GitHub → **Download raw file** (не «Code → Download
 ZIP», иначе скачается весь репозиторий).
@@ -43,6 +46,14 @@ ZIP», иначе скачается весь репозиторий).
 
 Если в списке пак помечен «несовместим» — это старый ZIP; в новом
 `max_format: 99`, такого быть не должно.
+
+## Про «Не удалось загрузить ресурсы» (было в предыдущей версии)
+
+Причина: я **заменял** `assets/minecraft/font/default.json` своими провайдерами,
+а в 1.21.11 ванильный файл состоит из `reference` на `minecraft:include/space`,
+`include/default`, `include/unifont`. Без них клиент падает на загрузке шрифта.
+Теперь наши глифы **добавляются после** ванильных ссылок — это законный мерж,
+текст в игре не меняется.
 
 ## Если плашек всё ещё нет — проверка за 10 секунд
 
@@ -111,8 +122,9 @@ ZIP», иначе скачается весь репозиторий).
 ## Пересборка
 
 ```bash
-python3 tools/build_pack.py     # окно + шрифт одним ZIP
-python3 tools/mock_screen.py    # мок окна с плашкой (проверка координат)
+python3 tools/build_pack.py      # окно + шрифт одним ZIP
+python3 tools/validate_pack.py   # проверка по правилам клиента (ошибки/лимиты)
+python3 tools/mock_screen.py     # мок окна с плашкой (проверка координат)
 ```
 
 Скрипт рисует слоты по ванильным координатам, собирает `generic_54.png`
@@ -128,4 +140,6 @@ PNG больше 256 px. Исходники и превью — в `resourcepack
 | `PLUGIN-PATCH-GUI-FIX.md` | правки плагина: авто-доставка пака (`self-host`/URL), `/donshop pack`, чистка мёртвого кода в `MenuManager` |
 | `resourcepack/` | исходники пака и превью |
 | `tools/build_pack.py` | сборка ZIP + проверка лимита 256 px |
+| `tools/validate_pack.py` | валидатор пака: JSON, шрифты, лимиты, reference-провайдеры |
+| `tools/mock_screen.py` | мок окна 27 слотов с плашкой |
 | `DonateShop-DarkFantasy-Project-1.21.11.zip` | исходники плагина (без изменений) |

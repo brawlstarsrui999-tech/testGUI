@@ -1,6 +1,21 @@
 {
   "providers": [
     {
+      "type": "reference",
+      "id": "minecraft:include/space"
+    },
+    {
+      "type": "reference",
+      "id": "minecraft:include/default",
+      "filter": {
+        "uniform": false
+      }
+    },
+    {
+      "type": "reference",
+      "id": "minecraft:include/unifont"
+    },
+    {
       "type": "bitmap",
       "file": "donateshop:textures/font/main.png",
       "height": 24,
