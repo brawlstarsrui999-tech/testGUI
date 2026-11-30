@@ -15,12 +15,17 @@ OUT = os.path.join(ROOT, "resourcepack", "preview-title.png")
 
 
 def main() -> None:
-    zf = zipfile.ZipFile(ZIP)
+    import sys
+    zip_path = sys.argv[1] if len(sys.argv) > 1 else ZIP
+    zf = zipfile.ZipFile(zip_path)
     sheet = Image.open(io.BytesIO(zf.read(
         "assets/minecraft/textures/gui/container/generic_54.png"))).convert("RGBA")
-    # глифы — из собственного шрифта пака (donateshop:gui)
-    font = json.loads(zf.read("assets/donateshop/font/gui.json"))
+    # глифы — из собственного шрифта пака (donateshop:gui), если он есть
     glyphs = {}
+    if "assets/donateshop/font/gui.json" in zf.namelist():
+        font = json.loads(zf.read("assets/donateshop/font/gui.json"))
+    else:
+        font = {"providers": []}
     for prov in font["providers"]:
         if prov.get("type") != "bitmap":
             continue
@@ -31,6 +36,12 @@ def main() -> None:
         if prov["height"] != img.height:
             img = img.resize((round(img.width * scale), prov["height"]), Image.NEAREST)
         glyphs[prov["chars"][0]] = (img, prov["ascent"])
+
+    def window_plain():
+        screen = Image.new("RGBA", (176, 166), (0, 0, 0, 0))
+        screen.paste(sheet.crop((0, 0, 176, 71)), (0, 0))
+        screen.paste(sheet.crop((0, 126, 176, 222)), (0, 71))
+        return screen
 
     def window_with(ch):
         screen = Image.new("RGBA", (176, 166), (0, 0, 0, 0))
@@ -46,11 +57,13 @@ def main() -> None:
         screen.alpha_composite(clipped)
         return screen
 
-    ordered = [chr(0xE000 + i) for i in range(5)]
+    ordered = [chr(0xE000 + i) for i in range(len(glyphs))] or ["\ue000"]
     pad = 10
-    out = Image.new("RGBA", (176 * 5 + pad * 6, 166 + pad * 2), (24, 24, 28, 255))
+    out = Image.new("RGBA", (176 * len(ordered) + pad * (len(ordered) + 1), 166 + pad * 2),
+                    (24, 24, 28, 255))
     for i, ch in enumerate(ordered):
-        out.alpha_composite(window_with(ch), (pad + i * (176 + pad), pad))
+        win = window_with(ch) if glyphs else window_plain()
+        out.alpha_composite(win, (pad + i * (176 + pad), pad))
     out.resize((out.width * 2, out.height * 2), Image.NEAREST).save(OUT)
     print("saved", OUT, "glyphs:", [hex(ord(c)) for c in glyphs])
 

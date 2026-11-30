@@ -92,7 +92,7 @@ def slot_tile() -> Image.Image:
     return t
 
 
-def build_container_sheet() -> Image.Image:
+def build_container_sheet(title_text: str | None = None) -> Image.Image:
     """Текстура контейнера по ВАНИЛЬНЫМ координатам (иначе блоки уедут).
 
     Клиент рисует окно из двух кусков одной текстуры:
@@ -127,6 +127,15 @@ def build_container_sheet() -> Image.Image:
         d.rectangle([gx, by0 + 5, gx + 2, by0 + 9], fill=lerp(ACCENT, (255, 255, 255), 0.5))
         d.point((gx + 1, by0 + 4), fill=(255, 255, 255))
         d.point((gx + 1, by0 + 10), fill=lerp(ACCENT, (0, 0, 0), 0.5))
+
+    # текст, запечённый в текстуру: виден без шрифта и без правок плагина
+    # (клиент дорисует свой заголовок поверх — если он пустой, остаётся наш)
+    if title_text:
+        tw = len(title_text) * 6 - 1
+        tx = bx0 + (bx1 - bx0 + 1 - tw) // 2
+        ty = by0 + (by1 - by0 + 1 - 7) // 2
+        draw_text(d, tx + 1, ty + 1, title_text, (24, 10, 42))
+        draw_text(d, tx, ty, title_text, (240, 232, 255))
 
     # рамка
     d.rectangle([0, 0, PANEL_W - 1, PANEL_H - 1], outline=BORDER_OUT)
@@ -286,11 +295,14 @@ def build_icon() -> Image.Image:
 def main() -> None:
     import sys
     no_font = "--no-font" in sys.argv   # безопасный вариант: только окно, без шрифта
+    baked = "DONATE SHOP" if "--title" not in sys.argv else None
+    if "--no-title" in sys.argv:
+        baked = None
 
     files: dict[str, bytes] = {}
 
     # ---- A: ванильный контейнер (работает всегда) ----
-    sheet = build_container_sheet()
+    sheet = build_container_sheet(baked if no_font else None)
     buf = io.BytesIO()
     sheet.save(buf, "PNG")
     files["assets/minecraft/textures/gui/container/generic_54.png"] = buf.getvalue()
@@ -332,7 +344,9 @@ def main() -> None:
 
     meta = {
         "pack": {
-            "description": "DonateShop • Dark Fantasy GUI • окно + плашки в заголовке (gui + default font)",
+            "description": ("DonateShop • Dark Fantasy GUI • окно + запечённый заголовок"
+                            if no_font else
+                            "DonateShop • Dark Fantasy GUI • окно + плашки в заголовке"),
             "min_format": [65, 0],
             "max_format": [99, 0],
         }
