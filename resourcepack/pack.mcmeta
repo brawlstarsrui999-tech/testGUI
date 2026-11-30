@@ -1,7 +1,13 @@
 {
   "pack": {
-    "description": "DonateShop • мини-иконки в заголовках GUI (не фон окна) • 1.21.11",
-    "min_format": [65, 0],
-    "max_format": [99, 0]
+    "description": "DonateShop • Dark Fantasy GUI • фикс: ванильная текстура контейнера + иконки-заголовки",
+    "min_format": [
+      65,
+      0
+    ],
+    "max_format": [
+      99,
+      0
+    ]
   }
 }

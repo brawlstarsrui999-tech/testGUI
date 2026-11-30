@@ -1,2 +1,7 @@
 __pycache__/
 *.pyc
+
+# ZIP — артефакты сборки (генерируются tools/build_pack.py).
+# Уберите эти строки, если хотите держать готовые ZIP в истории git.
+DonateShop-DarkFantasy-ResourcePack-1.21.11.zip
+DonateShop-DarkFantasy-ResourcePack-1.21.11-FONT.zip
