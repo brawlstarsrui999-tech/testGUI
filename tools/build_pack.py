@@ -348,6 +348,7 @@ def build_icon() -> Image.Image:
 def main() -> None:
     import sys
     no_font = "--no-font" in sys.argv   # безопасный вариант: только окно, без шрифта
+    font_only = "--font-only" in sys.argv  # только плашки-заголовки, сундук не трогаем
     baked = "DONATE SHOP" if "--title" not in sys.argv else None
     if "--no-title" in sys.argv:
         baked = None
@@ -397,7 +398,9 @@ def main() -> None:
 
     meta = {
         "pack": {
-            "description": ("DonateShop • Dark Fantasy GUI • окно + запечённый заголовок"
+            "description": ("DonateShop • Dark Fantasy GUI • только плашки в заголовке"
+                            if font_only else
+                            "DonateShop • Dark Fantasy GUI • окно + запечённый заголовок"
                             if no_font else
                             "DonateShop • Dark Fantasy GUI • окно + плашки в заголовке"),
             "min_format": [65, 0],
@@ -434,7 +437,18 @@ def main() -> None:
         files["assets/donateshop/textures/gui/container/generic_54_donateshop.png"] = \
             files["assets/minecraft/textures/gui/container/generic_54.png"]
 
-    target = ZIP_PATH if not no_font else ZIP_PATH.replace(".zip", "-SAFE.zip")
+    if font_only:
+        # только заголовки: окно/слоты остаются ванильными, плашка рисуется
+        # поверх заголовка тем шрифтом, что пришёл в самом заголовке
+        files = {k: v for k, v in files.items()
+                 if k.startswith("assets/donateshop/") or k in ("pack.mcmeta", "pack.png", "glyph-copy.txt")}
+
+    if font_only:
+        target = ZIP_PATH.replace(".zip", "-TITLE.zip")
+    elif no_font:
+        target = ZIP_PATH.replace(".zip", "-SAFE.zip")
+    else:
+        target = ZIP_PATH
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as zf:
         for rel, data in sorted(files.items()):
             zf.writestr(rel, data)

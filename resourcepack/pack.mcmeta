@@ -1,6 +1,6 @@
 {
   "pack": {
-    "description": "DonateShop • Dark Fantasy GUI • окно + запечённый заголовок",
+    "description": "DonateShop • Dark Fantasy GUI • только плашки в заголовке",
     "min_format": [
       65,
       0
