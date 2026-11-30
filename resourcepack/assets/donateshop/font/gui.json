@@ -1,0 +1,55 @@
+{
+  "providers": [
+    {
+      "type": "space",
+      "advances": {
+        "\ue010": -8
+      }
+    },
+    {
+      "type": "bitmap",
+      "file": "donateshop:textures/gui/main.png",
+      "height": 7,
+      "ascent": 5,
+      "chars": [
+        "\ue000"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "donateshop:textures/gui/ranks.png",
+      "height": 7,
+      "ascent": 5,
+      "chars": [
+        "\ue001"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "donateshop:textures/gui/durations.png",
+      "height": 7,
+      "ascent": 5,
+      "chars": [
+        "\ue002"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "donateshop:textures/gui/items.png",
+      "height": 7,
+      "ascent": 5,
+      "chars": [
+        "\ue003"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "donateshop:textures/gui/confirm.png",
+      "height": 7,
+      "ascent": 5,
+      "chars": [
+        "\ue004"
+      ]
+    }
+  ]
+}
