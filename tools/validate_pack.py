@@ -11,8 +11,9 @@
     символа (U+FFFD) вместо настоящего codepoint;
   * глиф больше 256x256 (лимит атласа шрифта);
   * ссылка на текстуру, которой нет в паке;
-  * default.json без ванильных include/* — замена ванильного шрифта вместо
-    мержа (частая причина «не удалось загрузить ресурсы»).
+  * файл assets/minecraft/font/default.json — в этом паке его быть не должно:
+    подмена ванильного шрифта на клиенте 1.21.11 даёт «не удалось загрузить
+    ресурсы», плашки живут в своём пространстве donateshop:gui.
 
 Запуск: python3 tools/validate_pack.py [путь-к-zip]
 """
@@ -29,7 +30,6 @@ from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEFAULT_ZIP = os.path.join(ROOT, "DonateShop-DarkFantasy-ResourcePack-1.21.11.zip")
 
-VANILLA_INCLUDES = ("minecraft:include/space", "minecraft:include/default", "minecraft:include/unifont")
 PROVIDER_TYPES = {"bitmap", "space", "ttf", "unihex", "reference", "legacy_unicode"}
 
 
@@ -69,12 +69,6 @@ def check_font(zf: zipfile.ZipFile, name: str, data, errors: list[str], warn: li
     if not isinstance(data, dict) or "providers" not in data:
         fail(errors, f"{name}: нет ключа providers")
         return
-    if name == "assets/minecraft/font/default.json":
-        ids = {p.get("id") for p in data["providers"] if p.get("type") == "reference"}
-        missing = [i for i in VANILLA_INCLUDES if i not in ids]
-        if missing:
-            fail(errors, f"{name}: нет ванильных reference-провайдеров {missing} — "
-                         "шрифт заменён вместо мержа, клиент не загрузит ресурсы")
 
     seen: set[str] = set()
     for i, prov in enumerate(data["providers"]):
@@ -138,6 +132,9 @@ def check(zip_path: str) -> int:
     warn: list[str] = []
     with zipfile.ZipFile(zip_path) as zf:
         names = zf.namelist()
+        if "assets/minecraft/font/default.json" in names:
+            fail(errors, "assets/minecraft/font/default.json в паке — подмена ванильного "
+                         "шрифта, у 1.21.11 это даёт «Не удалось загрузить ресурсы»")
         if "pack.mcmeta" not in names:
             fail(errors, "pack.mcmeta не в корне архива")
         else:

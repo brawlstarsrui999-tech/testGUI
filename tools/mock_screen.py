@@ -18,9 +18,8 @@ def main() -> None:
     zf = zipfile.ZipFile(ZIP)
     sheet = Image.open(io.BytesIO(zf.read(
         "assets/minecraft/textures/gui/container/generic_54.png"))).convert("RGBA")
-    # глифы берём из ванильного default.json: он есть и работает при любом
-    # заголовке (с font=donateshop:gui и без него)
-    font = json.loads(zf.read("assets/minecraft/font/default.json"))
+    # глифы — из собственного шрифта пака (donateshop:gui)
+    font = json.loads(zf.read("assets/donateshop/font/gui.json"))
     glyphs = {}
     for prov in font["providers"]:
         if prov.get("type") != "bitmap":

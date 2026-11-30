@@ -18,12 +18,12 @@
      поэтому глиф ищется в donateshop:gui, а не в ванильном default.
      space-провайдер U+E010 (-8 px) компенсирует titleLabelX = 8.
 
-  3. assets/minecraft/font/default.json
-     Те же провайдеры добавлены в ВАНИЛЬНЫЙ шрифт — ПОСЛЕ ванильных
-     reference-провайдеров (include/space, include/default, include/unifont).
-     Порядок важен: если заменить файл «с нуля», без include/*, клиент падает с
-     «Не удалось загрузить ресурсы». С references обычный текст не ломается,
-     а символ U+E000 рисуется плашкой и без поля font в заголовке.
+  ВАЖНО: assets/minecraft/font/default.json мы НЕ трогаем.
+     Любая подмена ванильного шрифта (и «с нуля», и с include/*) у этого
+     клиента заканчивалась ошибкой «Не удалось загрузить ресурсы», поэтому
+     плашки живут только в своём пространстве имён donateshop:gui, а на случай
+     если заголовок пришёл без font, в текстуру окна запечена плашка-подложка
+     (её видно всегда, текст поверх неё рисует клиент).
 
 Почему раньше «плашек не было»: сначала ZIP собирался вообще без шрифта, потом
 шрифт лежал только в donateshop:gui — и если клиент его не находил, символ
@@ -112,9 +112,21 @@ def build_container_sheet() -> Image.Image:
     for y in range(PANEL_H):
         img.paste(Image.new("RGB", (PANEL_W, 1), lerp(BG_TOP, BG_BOTTOM, y / (PANEL_H - 1))), (0, y))
 
-    # лёгкая подсветка шапки (плашка заголовка рисуется поверх неё)
-    for y in range(4, 15):
-        d.line([(4, y), (PANEL_W - 5, y)], fill=lerp(BG_TOP, ACCENT, 0.12 * (1 - (y - 4) / 10)))
+    # плашка-подложка под заголовок: видна всегда, даже без шрифта пака
+    bx0, by0, bx1, by1 = 7, 3, 168, 16
+    for y in range(by0, by1 + 1):
+        t = (y - by0) / (by1 - by0)
+        d.line([(bx0, y), (bx1, y)],
+               fill=lerp(lerp((58, 32, 92), ACCENT, 0.22),
+                         lerp((24, 12, 42), ACCENT, 0.08), t))
+    d.rectangle([bx0, by0, bx1, by1], outline=(8, 4, 14))
+    d.rectangle([bx0 + 1, by0 + 1, bx1 - 1, by1 - 1],
+                outline=lerp(ACCENT, (255, 255, 255), 0.30))
+    d.line([(bx0 + 2, by0 + 2), (bx1 - 2, by0 + 2)], fill=(206, 190, 255, 120))
+    for gx in (bx0 + 3, bx1 - 5):
+        d.rectangle([gx, by0 + 5, gx + 2, by0 + 9], fill=lerp(ACCENT, (255, 255, 255), 0.5))
+        d.point((gx + 1, by0 + 4), fill=(255, 255, 255))
+        d.point((gx + 1, by0 + 10), fill=lerp(ACCENT, (0, 0, 0), 0.5))
 
     # рамка
     d.rectangle([0, 0, PANEL_W - 1, PANEL_H - 1], outline=BORDER_OUT)
@@ -308,18 +320,6 @@ def main() -> None:
         preview.alpha_composite(art, (8 + idx * (176 + 6), 8))
     files["assets/donateshop/font/gui.json"] = json.dumps(
         {"providers": providers}, ensure_ascii=False, indent=2).encode()
-
-    # Те же глифы — в ванильный default.json, НО с сохранением ванильных
-    # провайдеров. Ванильный файл в 1.21.11 состоит из reference-провайдеров;
-    # если его заменить «с нуля», загрузка шрифта ломается и клиент пишет
-    # «Не удалось загрузить ресурсы». Поэтому сначала ванильные ссылки.
-    vanilla_refs = [
-        {"type": "reference", "id": "minecraft:include/space"},
-        {"type": "reference", "id": "minecraft:include/default", "filter": {"uniform": False}},
-        {"type": "reference", "id": "minecraft:include/unifont"},
-    ]
-    files["assets/minecraft/font/default.json"] = json.dumps(
-        {"providers": vanilla_refs + providers}, ensure_ascii=False, indent=2).encode()
 
     # файл для проверки шрифта: скопировать символ из него и вставить в чат игры.
     # Если в чате видна плашка — шрифт пака работает; в заголовке будет тоже.
