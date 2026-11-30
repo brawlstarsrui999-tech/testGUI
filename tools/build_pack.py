@@ -45,6 +45,13 @@ ZIP_PATH = os.path.join(ROOT, "DonateShop-DarkFantasy-ResourcePack-1.21.11.zip")
 
 W, H = 256, 256
 PANEL_W, PANEL_H = 176, 222  # текстура контейнера: 54 слота; окно 27 = верх 0..70 + низ 126..221
+# ряды слотов контейнера (левый верхний угол спрайта 18x18) для каждого вида окна
+CONTAINER_ROWS = {
+    "generic_54": (17, 35, 53, 71, 89, 107),   # 54 слота, окно 27 берёт верхние 3
+    "shulker_box": (17, 35, 53),               # шалкер: 27 слотов, своя текстура
+    "dispenser": (83,),                        # раздатчик/дроппер: 9 слотов
+}
+CONTAINER_ROWS = CONTAINER_ROWS["generic_54"]
 
 # --------------------------------------------------------------- палитра
 SLOT_IN = (58, 42, 80)
@@ -149,11 +156,11 @@ def build_container_sheet(title_text: str | None = None) -> Image.Image:
         d.point((cx + 6, cy + 6), fill=(70, 30, 118))
 
     tile = slot_tile()
-    for row in range(6):                            # слоты контейнера
+    for row_y in CONTAINER_ROWS:                    # слоты контейнера
         for col in range(9):
-            img.paste(tile, (7 + 18 * col, 17 + 18 * row))
+            img.paste(tile, (7 + 18 * col, row_y - 1))
 
-    # разделитель между контейнером и инвентарём (ванильный: 124..139)
+    # разделитель между контейнером и инвентарём (ванильный: 124..138)
     d.rectangle([4, 124, PANEL_W - 5, 138], fill=PANEL_DIV)
     for x in range(5, PANEL_W - 5):
         d.point((x, 124), fill=(78, 45, 118))
@@ -165,6 +172,52 @@ def build_container_sheet(title_text: str | None = None) -> Image.Image:
             img.paste(tile, (7 + 18 * col, row_y))
     for col in range(9):                            # хотбар
         img.paste(tile, (7 + 18 * col, 197))
+    return img
+
+
+def build_container_variant(kind: str, title_text: str | None) -> Image.Image:
+    """Своя перекрашенная текстура для ванильных контейнеров со своей PNG.
+
+    generic_54  — сундук / бочка / любое окно плагина на 27 слотов;
+    shulker_box — окно 27 слотов, но СВОЯ текстура (slot rows 18/36/54 + инвентарь);
+    dispenser   — окно 9 слотов (slot row 84).
+    """
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    rows = {"generic_54": (17, 35, 53, 71, 89, 107),
+            "shulker_box": (17, 35, 53),
+            "dispenser": (83,)}[kind]
+    panel_h = 222 if kind != "dispenser" else 166
+    for y in range(panel_h):
+        d.line([(0, y), (PANEL_W - 1, y)], fill=lerp(BG_TOP, BG_BOTTOM, y / (panel_h - 1)))
+    bx0, by0, bx1, by1 = 7, 3, 168, 16
+    for y in range(by0, by1 + 1):
+        t = (y - by0) / (by1 - by0)
+        d.line([(bx0, y), (bx1, y)],
+               fill=lerp(lerp((58, 32, 92), ACCENT, 0.22),
+                         lerp((24, 12, 42), ACCENT, 0.08), t))
+    d.rectangle([bx0, by0, bx1, by1], outline=(8, 4, 14))
+    d.rectangle([bx0 + 1, by0 + 1, bx1 - 1, by1 - 1], outline=lerp(ACCENT, (255, 255, 255), 0.30))
+    d.rectangle([0, 0, PANEL_W - 1, panel_h - 1], outline=BORDER_OUT)
+    d.rectangle([1, 1, PANEL_W - 2, panel_h - 2], outline=BORDER_MID)
+    d.rectangle([2, 2, PANEL_W - 3, panel_h - 3], outline=BORDER_IN)
+    d.rectangle([3, 3, PANEL_W - 4, panel_h - 4], outline=(18, 10, 32))
+    if title_text:
+        tw = len(title_text) * 6 - 1
+        tx = bx0 + (bx1 - bx0 + 1 - tw) // 2
+        ty = by0 + (by1 - by0 + 1 - 7) // 2
+        draw_text(d, tx + 1, ty + 1, title_text, (24, 10, 42))
+        draw_text(d, tx, ty, title_text, (240, 232, 255))
+    tile = slot_tile()
+    for row_y in rows:
+        for col in range(9):
+            img.paste(tile, (7 + 18 * col, row_y))
+    if kind != "dispenser":
+        for row_y in (139, 157, 175):
+            for col in range(9):
+                img.paste(tile, (7 + 18 * col, row_y))
+        for col in range(9):
+            img.paste(tile, (7 + 18 * col, 197))
     return img
 
 
@@ -361,9 +414,25 @@ def main() -> None:
             fh.write(data)
 
     if no_font:
-        # без шрифта: в паке только текстуры окна (эта связка уже загружалась)
+        # без шрифта: в паке только текстуры окон (эта связка уже загружалась)
         files = {k: v for k, v in files.items() if not k.endswith(("gui.json",)) and
                  "textures/font/" not in k and k != "glyph-copy.txt"}
+        # у шалкера и раздатчика СВОИ ванильные текстуры -> свои надписи без шрифта
+        files["assets/minecraft/textures/gui/container/shulker_box.png"] = _png(
+            build_container_variant("shulker_box", "RANKS"))
+        files["assets/minecraft/textures/gui/container/dispenser.png"] = _png(
+            build_container_variant("dispenser", "ITEMS"))
+    else:
+        files["assets/optigui/gui/donateshop_main.json"] = json.dumps({
+            "containers": ["minecraft:barrel", "minecraft:chest", "minecraft:trapped_chest"],
+            "textures": {
+                "minecraft:textures/gui/container/generic_54.png":
+                    "donateshop:textures/gui/container/generic_54_donateshop.png",
+            },
+        }, ensure_ascii=False, indent=2).encode()
+        # текстура для OptiGUI-правила (отдельная копия, чтобы не путать с ванильной)
+        files["assets/donateshop/textures/gui/container/generic_54_donateshop.png"] = \
+            files["assets/minecraft/textures/gui/container/generic_54.png"]
 
     target = ZIP_PATH if not no_font else ZIP_PATH.replace(".zip", "-SAFE.zip")
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as zf:
@@ -379,6 +448,12 @@ def main() -> None:
     print(f"{target}: {os.path.getsize(target)} байт, файлов {len(names)}")
     for n in names:
         print("  ", n)
+
+
+def _png(img: Image.Image) -> bytes:
+    b = io.BytesIO()
+    img.save(b, "PNG")
+    return b.getvalue()
 
 
 def _icon_bytes() -> bytes:
