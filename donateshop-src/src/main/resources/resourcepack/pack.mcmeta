@@ -1,0 +1,13 @@
+{
+  "pack": {
+    "description": "DonateShop • Dark Fantasy GUI • только плашки в заголовке",
+    "min_format": [
+      65,
+      0
+    ],
+    "max_format": [
+      99,
+      0
+    ]
+  }
+}
