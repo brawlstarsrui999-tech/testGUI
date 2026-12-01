@@ -3,6 +3,21 @@
 Paper/Minecraft **1.21.11**. Здесь: почему оформление GUI не показывалось, два
 готовых ZIP-пака и разбор правок плагина.
 
+## Своя графика (для художника)
+
+Всё про размеры и заменяемые файлы — в **[`ART-GUIDE.md`](ART-GUIDE.md)**.
+Коротко:
+
+| Что | Файл в паке | Размер | Видимая часть |
+|---|---|---|---|
+| фон окна | `assets/minecraft/textures/gui/container/generic_54.png` | **256×256** (рабочая зона 176×222) | шапка + слоты |
+| плашка-заголовок (5 шт.) | `assets/donateshop/textures/font/{main,ranks,durations,items,confirm}.png` | **176×24** | только нижние **17 px** |
+| слот | `assets/minecraft/textures/gui/sprites/container/slot.png` | **18×18** | — |
+| иконка пака | `pack.png` | **64×64** | — |
+
+Шаблоны с разметкой и безопасными зонами: `templates/`
+(`python3 tools/make_templates.py`).
+
 ## Что качать
 
 | Файл | Что внутри | Что видно в игре |
